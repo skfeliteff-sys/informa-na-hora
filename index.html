@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700;9..144,900&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
@@ -4276,7 +4276,7 @@ function migrationBuildBanner(b){
   const box=document.createElement('div');box.className='migration-ad';const width=Number(b.width)||300,height=Number(b.height)||300;
   if(b.type==='html'&&b.html&&!b.zone){const frame=document.createElement('iframe');frame.title=b.name||'Publicidade';frame.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');frame.referrerPolicy='no-referrer';frame.width=width;frame.height=height;frame.style.cssText='border:0;max-width:100%';frame.srcdoc=b.html;box.append(frame);}
   else if(b.type==='video'&&b.videoUrl){const video=document.createElement('video');video.src=safeMedia(b.videoUrl);video.controls=true;video.playsInline=true;video.preload='metadata';video.width=width;video.height=height;video.style.maxWidth='100%';box.append(video);if(safeLink(b.link)){const a=document.createElement('a');a.href=safeLink(b.link);a.target='_blank';a.rel='noopener sponsored';a.textContent='Visitar anunciante';box.append(a);}}
-  else if(b.image||b.imageUrl){const a=document.createElement('a');const destination=safeLink(b.link);if(destination)a.href=destination;a.target='_blank';a.rel='noopener sponsored';const im=document.createElement('img');im.src=safeMedia(b.image||b.imageUrl);im.alt=b.name||'Publicidade';im.width=width;im.height=height;if(b.imageUrl&&b.imageUrl!==b.image)im.onerror=()=>{im.onerror=null;im.src=safeMedia(b.imageUrl);};a.append(im);box.append(a);}
+  else if(b.image||b.imageUrl){const a=document.createElement('a');const destination=safeLink(b.link);if(destination)a.href=destination;a.target='_blank';a.rel='noopener sponsored';const im=document.createElement('img');im.loading='lazy';im.decoding='async';im.src=safeMedia(b.image||b.imageUrl);im.alt=b.name||'Publicidade';im.width=width;im.height=height;if(b.imageUrl&&b.imageUrl!==b.image)im.onerror=()=>{im.onerror=null;im.src=safeMedia(b.imageUrl);};a.append(im);box.append(a);}
   else if(b.zone){const ins=document.createElement('ins');ins.setAttribute('data-revive-zoneid',b.zone);ins.setAttribute('data-revive-id',b.reviveId);box.append(ins);}
   if(width>height*2)box.classList.add('wide');
   return box;
@@ -5116,9 +5116,26 @@ async function loadTicker(){
 }
 
 /* ============ MOBILE MENU ============ */
-document.getElementById('menuToggle').addEventListener('click', () => {
-  document.getElementById('primaryNav').classList.toggle('open');
-});
+(function(){
+  const btn = document.getElementById('menuToggle');
+  const nav = document.getElementById('primaryNav');
+  const header = document.querySelector('header.main');
+  btn.setAttribute('aria-controls', 'primaryNav');
+  function setMenu(open){
+    nav.classList.toggle('open', open);
+    document.body.classList.toggle('menu-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+    // o menu nunca passa do fim da tela: se não couber, rola por dentro
+    nav.style.maxHeight = open ? Math.max(160, window.innerHeight - header.getBoundingClientRect().bottom) + 'px' : '';
+  }
+  setMenu(false);
+  btn.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+  nav.addEventListener('click', e => { if(e.target.closest('a')) setMenu(false); });
+  document.addEventListener('click', e => { if(nav.classList.contains('open') && !header.contains(e.target)) setMenu(false); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && nav.classList.contains('open')){ setMenu(false); btn.focus(); } });
+  window.addEventListener('resize', () => { if(nav.classList.contains('open')) setMenu(window.innerWidth <= 720); });
+})();
 
 /* ============================================================
    EDIT MODE: text + images, persisted with window.storage
@@ -11623,7 +11640,7 @@ if(IS_ADMIN_FILE){
 if(window.__plusHome)return;window.__plusHome=true;
 if(/admin(\.html)?\/?$/i.test(location.pathname))return;
 const INITIAL_HASH=location.hash;
-const LOGO='https://informanahora.com.br/hf-conteudo/uploads/layout/logo_fd8e850070cb588205630a1295d82a85.png';
+const LOGO='assets/logo-informa-na-hora.png';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SECTIONS=[['manchetes','Manchetes','#12181f'],['rondonia','Rondônia','#e5731d'],['politica','Política','#0b5cad'],['geral','Geral','#6b2fa0'],['mais-lidas','Mais Lidas','#c0392b'],['economia','Economia','#1a7a3c'],['mundo','Mundo','#0e7490'],['tecnologia','Tecnologia','#5b21b6'],['esportes','Esportes','#15803d']];
@@ -11678,6 +11695,22 @@ body.oh-home{background:#fff!important}
 .oh-news form{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.oh-news input{padding:12px 14px;width:min(380px,100%);border:0;font-size:16px}.oh-news button{background:#f08a1c;color:#fff;border:0;padding:12px 22px;font:700 15px Arial;cursor:pointer}
 .oh-news .ok{color:#7ddc8c;margin-top:10px}
 @media(max-width:992px){.oh-top{grid-template-columns:1fr}.oh-top .oh-card{min-height:260px}.oh-hero h1{font-size:36px}.oh-row1{grid-template-columns:1fr}.oh-row2,.oh-vids{grid-template-columns:repeat(2,1fr)}#ohWeather{display:none}header.main .logo img.oh-logo{height:56px}}
+@media(max-width:1287px){header.main .header-inner{padding-left:24px!important;padding-right:24px!important}}
+@media(max-width:720px){
+header.main{border-bottom:3px solid #000!important}
+header.main .header-inner{padding:8px 16px!important;flex-wrap:nowrap!important}
+header.main .header-actions{margin-left:auto;gap:8px}
+header.main .search-btn{width:44px;height:44px;flex:none}
+header.main .menu-toggle{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;color:#111;flex:none}
+header.main nav.primary{display:none!important;margin:0;border-top:0;background:#fff;box-shadow:0 12px 24px #0003;white-space:normal;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+header.main nav.primary.open{display:flex!important;flex-wrap:nowrap;top:calc(100% + 3px)}
+header.main nav.primary a{flex:none;padding:14px 16px;font-size:15px;line-height:1.2;border-bottom:1px solid #eee}
+header.main nav.primary a::after{display:none}
+header.main nav.primary a.active-view{box-shadow:inset 4px 0 0 #f08a1c;background:#fff6ea}
+body.menu-open #plusCookie{display:none}
+#plusCookie{left:10px;right:10px;bottom:10px;padding:12px 14px;font-size:13px}
+#plusCookie button,#plusCookie a.pl{padding:10px 12px}
+}
 `;
 function style(){if($('plusHomeCss'))return;const s=document.createElement('style');s.id='plusHomeCss';s.textContent=css;document.head.appendChild(s);
   if(!document.querySelector('link[href*="Hind+Vadodara"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Hind+Vadodara:wght@400;500;600;700&display=swap';document.head.appendChild(l);}}
